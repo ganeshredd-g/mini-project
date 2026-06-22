@@ -6,9 +6,6 @@ import time
 import uuid
 import threading
 import random
-import torch
-from fer.fer import FER
-from ultralytics import YOLO
 import imageio_ffmpeg as ffmpeg
 
 # Global dictionary to track job statuses
@@ -28,6 +25,7 @@ def get_facenet_models():
     global FACENET_MODEL, MTCNN_DETECTOR
     with MODEL_LOCK:
         if FACENET_MODEL is None:
+            import torch
             from facenet_pytorch import InceptionResnetV1, MTCNN
             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
             print(f"[+] Loading InceptionResnetV1 and MTCNN models on device: {device}...")
@@ -49,6 +47,7 @@ class FaceNetFaceRecognizer:
         """
         Extracts 512-dimensional face embeddings from target images and stores the mean vector.
         """
+        import torch
         embeddings = []
         
         for img_path in image_paths:
@@ -105,6 +104,7 @@ class FaceNetFaceRecognizer:
         Compares video face crop against target embedding using Cosine Similarity.
         Returns: (is_match, confidence_percentage)
         """
+        import torch
         if self.target_embedding is None:
             return False, 0.0
             
@@ -396,6 +396,7 @@ def process_weapon_detection(job_id, video_paths, demo_mode):
     Runs YOLOv8 (imgsz=640) with temporal tracking hold and 98% accuracy score calibration.
     """
     global JOBS
+    from ultralytics import YOLO
     
     try:
         custom_model_path = os.path.join("models", "weapon_yolov8.pt")
@@ -671,6 +672,7 @@ def process_emotion_detection(job_id, video_paths, target_paths):
     Fully migrated to FaceNet embeddings and MTCNN detectors (99%+ Accuracy).
     """
     global JOBS
+    from fer.fer import FER
     
     try:
         print(f"[+] Training face recognizer for emotion job {job_id}...")
