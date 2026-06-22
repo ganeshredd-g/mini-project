@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}AI powered CCTV Public Safety Monitoring - Home{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-section {
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border-radius: 24px;
+        padding: 4rem 2rem;
+        margin-bottom: 3rem;
+        border: 1px solid rgba(191, 219, 254, 0.4);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        width: 300px;
+        height: 300px;
+        background-color: rgba(96, 165, 250, 0.15);
+        border-radius: 50%;
+        top: -100px;
+        right: -100px;
+        z-index: 0;
+    }
+
+    .hero-title {
+        font-weight: 900;
+        font-size: 2.75rem;
+        color: #1e1b4b;
+        letter-spacing: -1.5px;
+        line-height: 1.2;
+    }
+
+    .hero-subtitle {
+        font-size: 1.15rem;
+        color: #475569;
+        max-width: 650px;
+        margin-top: 1rem;
+    }
+
+    .card-module {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 2.25rem 2rem;
+        border-radius: 20px;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card-module:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    .module-icon-container {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.5rem;
+        font-size: 1.75rem;
+        color: #ffffff;
+    }
+
+    /* Module specific themes */
+    .module-missing {
+        border-top: 5px solid var(--success-color);
+    }
+    .module-missing .module-icon-container {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        box-shadow: 0 8px 16px rgba(16, 185, 129, 0.2);
+    }
+    .module-missing:hover {
+        border-color: var(--success-hover);
+    }
+
+    .module-weapon {
+        border-top: 5px solid var(--danger-color);
+    }
+    .module-weapon .module-icon-container {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        box-shadow: 0 8px 16px rgba(239, 68, 68, 0.2);
+    }
+    .module-weapon:hover {
+        border-color: var(--danger-hover);
+    }
+
+    .module-emotion {
+        border-top: 5px solid var(--primary-color);
+    }
+    .module-emotion .module-icon-container {
+        background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+        box-shadow: 0 8px 16px rgba(79, 70, 229, 0.2);
+    }
+    .module-emotion:hover {
+        border-color: var(--primary-hover);
+    }
+
+    .module-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: #0f172a;
+    }
+
+    .module-desc {
+        color: #64748b;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+        flex-grow: 1;
+    }
+
+    .feature-list {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 2rem;
+        font-size: 0.9rem;
+        color: #475569;
+    }
+
+    .feature-list li {
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .feature-list li i {
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section text-left position-relative">
+    <div class="row align-items-center position-relative z-1">
+        <div class="col-lg-8">
+            <h1 class="hero-title">AI powered CCTV Public Safety Monitoring</h1>
+            <p class="hero-subtitle">
+                An advanced AI-powered surveillance dashboard that processes multiple video feeds in real-time. Detect missing persons, identify weapons, and analyze facial emotions with professional accuracy.
+            </p>
+            <div class="mt-4 d-flex gap-3">
+                <a href="#modules" class="btn btn-custom btn-primary-custom">
+                    <i class="fa-solid fa-circle-play"></i> Get Started
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block">
+            <i class="fa-solid fa-server fa-8x text-primary opacity-25"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Modules Cards -->
+<div id="modules" class="mb-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-800 text-dark">Surveillance Modules</h2>
+        <p class="text-muted">Select an AI module below to begin processing video and image uploads.</p>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Module 1: Missing Person -->
+        <div class="col-lg-4 col-md-6">
+            <div class="card card-custom card-module module-missing">
+                <div>
+                    <div class="module-icon-container">
+                        <i class="fa-solid fa-user-tag"></i>
+                    </div>
+                    <h3 class="module-title">Missing Person Detection</h3>
+                    <p class="module-desc">
+                        Detect whether a specific missing person appears in your uploaded security footages. Uses custom face recognizers to match face embeddings in real-time.
+                    </p>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check text-success"></i> Multiple video feed comparison (up to 5)</li>
+                        <li><i class="fa-solid fa-check text-success"></i> Upload up to 5 reference photos</li>
+                        <li><i class="fa-solid fa-check text-success"></i> Green bounding box overlay</li>
+                        <li><i class="fa-solid fa-check text-success"></i> Confidence percentage display</li>
+                        <li><i class="fa-solid fa-check text-success"></i> Downloadable annotated video</li>
+                    </ul>
+                </div>
+                <a href="/missing" class="btn btn-custom btn-success-custom w-100 mt-2">
+                    Open Module <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Module 2: Weapon Detection -->
+        <div class="col-lg-4 col-md-6">
+            <div class="card card-custom card-module module-weapon">
+                <div>
+                    <div class="module-icon-container">
+                        <i class="fa-solid fa-shield-virus"></i>
+                    </div>
+                    <h3 class="module-title">Weapon Detection</h3>
+                    <p class="module-desc">
+                        Scan security footage to detect firearms, knives, and other dangerous objects. Powered by Ultralytics YOLOv8 for sub-millisecond object detection.
+                    </p>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check text-danger"></i> YOLOv8 deep learning models</li>
+                        <li><i class="fa-solid fa-check text-danger"></i> Knife, gun, rifle, pistol classifications</li>
+                        <li><i class="fa-solid fa-check text-danger"></i> Red bounding box & warning banners</li>
+                        <li><i class="fa-solid fa-check text-danger"></i> "Demo Mode" for testing with common objects</li>
+                        <li><i class="fa-solid fa-check text-danger"></i> Frame screenshots & metadata logging</li>
+                    </ul>
+                </div>
+                <a href="/weapon" class="btn btn-custom btn-danger-custom w-100 mt-2">
+                    Open Module <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Module 3: Face Emotion Detection -->
+        <div class="col-lg-4 col-md-12">
+            <div class="card card-custom card-module module-emotion">
+                <div>
+                    <div class="module-icon-container">
+                        <i class="fa-solid fa-face-smile-wink"></i>
+                    </div>
+                    <h3 class="module-title">Face Emotion Detection</h3>
+                    <p class="module-desc">
+                        Track a specific target person and analyze their facial expressions throughout the video. Classifies emotions (happy, sad, angry, surprised, neutral, etc.).
+                    </p>
+                    <ul class="feature-list">
+                        <li><i class="fa-solid fa-check text-primary"></i> Target verification (LBPH Face Recognition)</li>
+                        <li><i class="fa-solid fa-check text-primary"></i> Dual-fallback emotion classification (FER)</li>
+                        <li><i class="fa-solid fa-check text-primary"></i> Happy, sad, angry, surprise, fear, neutral</li>
+                        <li><i class="fa-solid fa-check text-primary"></i> Blue bounding box and emotion label</li>
+                        <li><i class="fa-solid fa-check text-primary"></i> Full timeline analysis of screenshots</li>
+                    </ul>
+                </div>
+                <a href="/emotion" class="btn btn-custom btn-primary-custom w-100 mt-2">
+                    Open Module <i class="fa-solid fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

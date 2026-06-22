@@ -1,0 +1,348 @@
+{% extends 'base.html' %}
+
+{% block title %}AI powered CCTV Public Safety Monitoring - Results{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-card {
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        background-color: #ffffff;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.01);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .stats-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #ffffff;
+    }
+
+    .stats-value {
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1;
+        color: #0f172a;
+    }
+
+    .stats-label {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .video-tab-btn {
+        text-align: left;
+        padding: 1rem 1.25rem;
+        border-radius: 12px !important;
+        margin-bottom: 0.5rem;
+        border: 1px solid #e2e8f0 !important;
+        font-weight: 600;
+        transition: all 0.2s ease;
+        background-color: #ffffff;
+        color: #334155;
+    }
+
+    .video-tab-btn:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1 !important;
+    }
+
+    .video-tab-btn.active {
+        background-color: #eff6ff !important;
+        border-color: var(--primary-color) !important;
+        color: var(--primary-color) !important;
+    }
+
+    /* Video player sizing */
+    .video-container {
+        border-radius: 16px;
+        overflow: hidden;
+        background-color: #000000;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        aspect-ratio: 16/9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .video-container video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    /* Screenshot Card */
+    .screenshot-card {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+        transition: all 0.2s ease;
+        background-color: #ffffff;
+    }
+
+    .screenshot-card:hover {
+        transform: scale(1.02);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .screenshot-img-container {
+        position: relative;
+        aspect-ratio: 16/9;
+        background-color: #f1f5f9;
+        overflow: hidden;
+        cursor: pointer;
+    }
+
+    .screenshot-img-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .screenshot-overlay {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background-color: rgba(15, 23, 42, 0.85);
+        color: #ffffff;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .screenshot-details {
+        padding: 0.75rem;
+    }
+
+    .screenshot-time {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    /* Full size modal */
+    .modal-dialog-large {
+        max-width: 800px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Module Badging -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <a href="/" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="fa-solid fa-house me-1"></i> Dashboard
+        </a>
+        <span class="badge bg-{{ theme }} text-uppercase px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Job Completed</span>
+    </div>
+    <span class="text-muted small">Job ID: <code>{{ job_id }}</code></span>
+</div>
+
+<!-- Header -->
+<div class="mb-5">
+    <h1 class="page-title text-{{ theme }}">{{ module_title }}</h1>
+    <p class="page-subtitle">Inspect the processed outputs, download the annotated video files, and browse detections.</p>
+</div>
+
+<!-- Statistics Row -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="stats-card">
+            <div class="stats-icon bg-{{ theme }}">
+                <i class="fa-solid fa-film"></i>
+            </div>
+            <div>
+                <div class="stats-value">{{ job_data['total_videos'] }}</div>
+                <div class="stats-label">Total Videos</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="stats-card">
+            <div class="stats-icon bg-secondary">
+                <i class="fa-solid fa-list-ol"></i>
+            </div>
+            <div>
+                <div class="stats-value">{{ total_frames }}</div>
+                <div class="stats-label">Frames Processed</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="stats-card bg-{{ theme }} bg-opacity-10 border-{{ theme }} border-opacity-25">
+            <div class="stats-icon bg-warning text-dark">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <div>
+                <div class="stats-value text-{{ theme }}">{{ total_detections }}</div>
+                <div class="stats-label">Total Detections</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Section: Video Selection & Video Player -->
+<div class="row g-4 mb-5">
+    <!-- Video Selection Tab Menu -->
+    <div class="col-lg-4 col-md-5">
+        <h5 class="fw-800 mb-3 text-dark"><i class="fa-solid fa-list me-2"></i>Select Video Feed</h5>
+        <div class="list-group w-100" id="videoTabs" role="tablist">
+            {% for video in job_data['videos'] %}
+            <button class="list-group-item list-group-item-action video-tab-btn {% if loop.index0 == 0 %}active{% endif %}" 
+                    id="tab-btn-{{ loop.index0 }}" 
+                    data-bs-toggle="list" 
+                    href="#tab-content-{{ loop.index0 }}" 
+                    role="tab">
+                <div class="d-flex justify-content-between align-items-center w-100">
+                    <span class="text-truncate me-2" style="max-width: 180px;"><i class="fa-solid fa-file-video me-2 text-{{ theme }}"></i>{{ video['original_name'] }}</span>
+                    <span class="badge bg-{{ theme }} rounded-pill">{{ video['detections_count'] }} dets</span>
+                </div>
+                <div class="d-flex justify-content-between mt-2 text-muted small" style="font-weight: normal; font-size: 0.75rem;">
+                    <span>Frames: {{ video['processed_frames'] }}</span>
+                    <span>Status: Completed</span>
+                </div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Video Player Display -->
+    <div class="col-lg-8 col-md-7">
+        <div class="tab-content" id="videoTabContents">
+            {% for video in job_data['videos'] %}
+            <div class="tab-pane fade {% if loop.index0 == 0 %}show active{% endif %}" 
+                 id="tab-content-{{ loop.index0 }}" 
+                 role="tabpanel">
+                
+                <!-- Video Title & Download -->
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h4 class="fw-800 text-dark mb-0"><i class="fa-solid fa-play-circle text-{{ theme }} me-2"></i>{{ video['original_name'] }}</h4>
+                    <a href="/outputs/{{ video['output_path'] }}" class="btn btn-sm btn-custom btn-{{ theme }}-custom">
+                        <i class="fa-solid fa-download"></i> Download Video
+                    </a>
+                </div>
+
+                <!-- Video Frame -->
+                <div class="video-container mb-4">
+                    {% if video['output_path'] %}
+                    <video controls preload="metadata">
+                        <source src="/outputs/play/{{ video['output_path'] }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                    {% else %}
+                    <div class="text-center p-5 text-white">
+                        <i class="fa-solid fa-ban fa-3x mb-3 text-danger"></i>
+                        <h5>Processed Video Missing</h5>
+                        <p class="text-muted small">Could not locate output video on disk.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Bounding Box Screenshots Gallery for this specific video -->
+                <h5 class="fw-800 mb-3 text-dark"><i class="fa-solid fa-images text-{{ theme }} me-2"></i>Detection Screenshots</h5>
+                
+                {% if video['screenshots'] %}
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-3">
+                    {% for screenshot in video['screenshots'] %}
+                    <div class="col">
+                        <div class="screenshot-card">
+                            <div class="screenshot-img-container" data-bs-toggle="modal" data-bs-target="#imageModal" data-src="/results/view/{{ screenshot['filename'] }}">
+                                <img src="/results/view/{{ screenshot['filename'] }}" alt="Screenshot Frame {{ screenshot['frame'] }}">
+                                <span class="screenshot-overlay">{{ screenshot['score'] }}</span>
+                            </div>
+                            <div class="screenshot-details">
+                                <div class="fw-700 text-dark small">{{ screenshot['label'] }}</div>
+                                <div class="screenshot-time mt-1">
+                                    <span><i class="fa-solid fa-hashtag text-{{ theme }}"></i> Fr: {{ screenshot['frame'] }}</span>
+                                    <span>&bull;</span>
+                                    <span><i class="fa-solid fa-clock text-{{ theme }}"></i> {{ screenshot['time'] }}</span>
+                                </div>
+                                <a href="/results/{{ screenshot['filename'] }}" class="btn btn-link btn-sm text-{{ theme }} p-0 mt-2 d-inline-flex align-items-center gap-1 fw-600 text-decoration-none">
+                                    <i class="fa-solid fa-download"></i> Download Frame
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="card p-4 border-dashed text-center bg-light">
+                    <i class="fa-solid fa-user-shield fa-2x text-muted mb-2"></i>
+                    <h6 class="fw-700 text-muted">No threat detections found</h6>
+                    <p class="text-muted small mb-0">No targets, weapons, or emotions matching criteria were flagged in this feed.</p>
+                </div>
+                {% endif %}
+
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal for full size screenshot viewing -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="imageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-large">
+        <div class="modal-content border-0 bg-transparent">
+            <div class="modal-header border-0 p-0 mb-2 justify-content-end">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 rounded-4 overflow-hidden shadow-lg bg-black text-center">
+                <img src="" id="modalImg" class="img-fluid" alt="Detection Frame Full Size" style="max-height: 85vh;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="text-center mt-5 mb-5 pt-3 border-top">
+    <a href="/" class="btn btn-custom btn-primary-custom px-4 py-3">
+        <i class="fa-solid fa-arrow-left"></i> Run Another Process
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const imageModal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImg');
+        
+        // When opening the image modal, populate the image src
+        imageModal.addEventListener('show.bs.modal', function(event) {
+            const trigger = event.relatedTarget;
+            const imgSrc = trigger.getAttribute('data-src');
+            modalImg.src = imgSrc;
+        });
+
+        // HTML5 Video Player control: pause other videos when switching tabs
+        const tabElList = document.querySelectorAll('button[data-bs-toggle="list"]');
+        tabElList.forEach(tabEl => {
+            tabEl.addEventListener('hide.bs.tab', function(event) {
+                const activeContentId = event.target.getAttribute('href');
+                const videoEl = document.querySelector(activeContentId + ' video');
+                if (videoEl) {
+                    videoEl.pause();
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

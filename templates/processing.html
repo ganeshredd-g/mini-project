@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+
+{% block title %}AI powered CCTV Public Safety Monitoring - Processing{% endblock %}
+
+{% block extra_css %}
+<style>
+    .processing-card {
+        border-radius: 20px;
+        padding: 3rem;
+        background-color: #ffffff;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        border: none;
+    }
+
+    .spinner-large {
+        width: 4rem;
+        height: 4rem;
+        border-width: 0.35em;
+        margin-bottom: 2rem;
+    }
+
+    .progress {
+        height: 1.25rem;
+        border-radius: 50px;
+        margin-bottom: 2rem;
+        background-color: #e2e8f0;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .progress-bar {
+        font-weight: 700;
+        font-size: 0.85rem;
+        transition: width 0.4s ease;
+        border-radius: 50px;
+    }
+
+    .video-status-list {
+        background-color: #f8fafc;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid #e2e8f0;
+        margin-top: 1.5rem;
+        text-align: left;
+    }
+
+    .video-status-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .video-status-item:last-child {
+        border-bottom: none;
+    }
+
+    .log-container {
+        max-height: 150px;
+        overflow-y: auto;
+        background-color: #0f172a;
+        color: #38bdf8;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 0.85rem;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1.5rem;
+        text-align: left;
+        border: 1px solid #1e293b;
+    }
+
+    .log-line {
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-badge {
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 text-center">
+        <!-- Module Badge -->
+        <span class="badge bg-{{ theme }} mb-3 StatBadge fs-6 rounded-pill px-3 py-2 text-uppercase">
+            <i class="fa-solid fa-microchip me-1"></i> Running {{ module_title }}
+        </span>
+
+        <!-- Processing Card -->
+        <div class="card processing-card card-custom">
+            
+            <!-- Loading Spinner & Status Text -->
+            <div id="loaderArea">
+                <div class="spinner-border text-{{ theme }} spinner-large pulse-effect" role="status" id="spinner">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h3 class="fw-800 mb-2" id="statusTitle">Analyzing Surveillance Video Feeds...</h3>
+                <p class="text-muted mb-4" id="statusSubtitle">This may take a few minutes depending on video resolution and length.</p>
+            </div>
+
+            <!-- Error Area (Hidden initially) -->
+            <div id="errorArea" class="d-none">
+                <i class="fa-solid fa-circle-exclamation text-danger fa-4x mb-3"></i>
+                <h3 class="fw-800 text-danger mb-2">Processing Job Failed</h3>
+                <p class="text-muted mb-4" id="errorDescription"></p>
+                <a href="/" class="btn btn-custom btn-danger-custom">
+                    <i class="fa-solid fa-home"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Progress Bar Area -->
+            <div id="progressArea">
+                <div class="progress">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-{{ theme }}" 
+                         role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="progressBar">0%</div>
+                </div>
+                
+                <!-- Quick Stats -->
+                <div class="d-flex justify-content-center gap-3 mb-4 flex-wrap" id="quickStats">
+                    <span class="badge bg-secondary stat-badge"><i class="fa-solid fa-film me-1"></i> Video: <span id="currentVideoLabel">0/0</span></span>
+                    <span class="badge bg-secondary stat-badge"><i class="fa-solid fa-list-ol me-1"></i> Frames: <span id="framesProcessedLabel">0</span></span>
+                    <span class="badge bg-warning text-dark stat-badge"><i class="fa-solid fa-bell me-1"></i> Detections: <span id="detectionsLabel">0</span></span>
+                </div>
+            </div>
+
+            <!-- Detailed Video Feeds Checklist -->
+            <div class="video-status-list" id="videoListContainer">
+                <h5 class="fw-700 text-dark mb-3"><i class="fa-solid fa-list-check me-2 text-{{ theme }}"></i>Video Processing Queue</h5>
+                <div id="videoItemsList">
+                    <!-- Dynamic items rendered by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Live Logs Console -->
+            <div class="log-container" id="logsConsole">
+                <div class="log-line text-muted">[SYSTEM] Initializing surveillance analysis pipeline...</div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const jobId = "{{ job_id }}";
+        const theme = "{{ theme }}";
+        
+        const progressBar = document.getElementById('progressBar');
+        const statusTitle = document.getElementById('statusTitle');
+        const currentVideoLabel = document.getElementById('currentVideoLabel');
+        const framesProcessedLabel = document.getElementById('framesProcessedLabel');
+        const detectionsLabel = document.getElementById('detectionsLabel');
+        const videoItemsList = document.getElementById('videoItemsList');
+        const logsConsole = document.getElementById('logsConsole');
+        
+        const loaderArea = document.getElementById('loaderArea');
+        const errorArea = document.getElementById('errorArea');
+        const errorDescription = document.getElementById('errorDescription');
+        const progressArea = document.getElementById('progressArea');
+        const videoListContainer = document.getElementById('videoListContainer');
+        
+        let logs = [];
+        
+        function addLog(message, isSystem = false) {
+            const time = new Date().toLocaleTimeString();
+            const prefix = isSystem ? "[SYSTEM]" : "[PIPELINE]";
+            const line = `<div class="log-line"><strong>${time} ${prefix}</strong> ${message}</div>`;
+            
+            // Check if log is identical to last log to prevent cluttering
+            if (logs.length > 0 && logs[logs.length - 1] === line) {
+                return;
+            }
+            
+            logs.push(line);
+            logsConsole.insertAdjacentHTML('beforeend', line);
+            logsConsole.scrollTop = logsConsole.scrollHeight;
+        }
+
+        // Establish Server-Sent Events (SSE) connection
+        const eventSource = new EventSource(`/job/${jobId}/progress`);
+        
+        eventSource.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            
+            if (data.error) {
+                eventSource.close();
+                showJobError(data.error);
+                return;
+            }
+            
+            // Handle job statuses
+            if (data.status === 'failed') {
+                eventSource.close();
+                showJobError(data.error_message || "An unknown internal server error occurred during video processing.");
+                return;
+            }
+            
+            if (data.status === 'completed') {
+                eventSource.close();
+                addLog("Processing completed! Redirecting to results...", true);
+                setTimeout(() => {
+                    window.location.href = `/job/${jobId}/results`;
+                }, 1000);
+                return;
+            }
+            
+            // Update overall progress bar
+            const prog = data.progress;
+            progressBar.style.width = prog + '%';
+            progressBar.textContent = prog + '%';
+            
+            // Update quick stats
+            currentVideoLabel.textContent = `${data.current_video_index + 1}/${data.total_videos}`;
+            
+            let totalProcessed = 0;
+            let totalDets = 0;
+            
+            // Render video queue checklist dynamically
+            videoItemsList.innerHTML = '';
+            data.videos.forEach((video, idx) => {
+                totalProcessed += video.processed_frames;
+                totalDets += video.detections_count;
+                
+                let icon = '';
+                let badgeClass = '';
+                let statusText = '';
+                
+                if (video.status === 'pending') {
+                    icon = '<i class="fa-regular fa-clock text-muted"></i>';
+                    badgeClass = 'bg-secondary';
+                    statusText = 'Queued';
+                } else if (video.status === 'processing') {
+                    icon = `<div class="spinner-border spinner-border-sm text-${theme} me-2" role="status"></div>`;
+                    badgeClass = `bg-${theme}`;
+                    const framesPct = video.total_frames > 0 ? Math.round((video.processed_frames / video.total_frames) * 100) : 0;
+                    statusText = `Processing (${framesPct}%)`;
+                } else if (video.status === 'completed') {
+                    icon = '<i class="fa-solid fa-circle-check text-success"></i>';
+                    badgeClass = 'bg-success';
+                    statusText = 'Finished';
+                }
+                
+                const item = document.createElement('div');
+                item.className = 'video-status-item';
+                item.innerHTML = `
+                    <div>
+                        <span class="me-2">${icon}</span>
+                        <strong class="text-dark">${video.original_name}</strong>
+                    </div>
+                    <div>
+                        <span class="badge ${badgeClass} me-2">${statusText}</span>
+                        <small class="text-muted">Detections: ${video.detections_count}</small>
+                    </div>
+                `;
+                videoItemsList.appendChild(item);
+                
+                // Add logs for status changes
+                if (video.status === 'processing' && data.current_video_index === idx) {
+                    const progressStr = video.total_frames > 0 ? `${video.processed_frames}/${video.total_frames} frames` : '';
+                    addLog(`Processing file ${video.original_name}... ${progressStr} | Detections: ${video.detections_count}`);
+                } else if (video.status === 'completed') {
+                    addLog(`Successfully processed ${video.original_name}. Total frames: ${video.total_frames}, Total detections: ${video.detections_count}`);
+                }
+            });
+            
+            framesProcessedLabel.textContent = totalProcessed;
+            detectionsLabel.textContent = totalDets;
+        };
+        
+        eventSource.onerror = function() {
+            // Do not immediately close on error, as server might have quick network hiccups.
+            // But if it closes permanently, show alert
+            addLog("Connection to server disrupted. Retrying connection...", true);
+        };
+        
+        function showJobError(errorMsg) {
+            loaderArea.classList.add('d-none');
+            progressArea.classList.add('d-none');
+            videoListContainer.classList.add('d-none');
+            errorDescription.textContent = errorMsg;
+            errorArea.classList.remove('d-none');
+            addLog("Job execution failed: " + errorMsg, true);
+        }
+    });
+</script>
+{% endblock %}

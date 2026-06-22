@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}AI powered CCTV Public Safety Monitoring - Error{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6 text-center">
+        <div class="card card-custom p-5">
+            <i class="fa-solid fa-circle-exclamation text-danger fa-5x mb-4 pulse-effect"></i>
+            <h2 class="fw-800 text-danger mb-3">Job Processing Failed</h2>
+            <p class="text-muted mb-4">An error occurred during video analysis. Here is the description of the failure:</p>
+            <div class="alert alert-danger mb-4 text-start font-monospace small">
+                {{ error }}
+            </div>
+            <div>
+                <a href="/" class="btn btn-custom btn-primary-custom px-4 py-3">
+                    <i class="fa-solid fa-home"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

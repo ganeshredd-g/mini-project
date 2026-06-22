@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}AI powered CCTV Public Safety Monitoring - Face Emotion Detection{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Back to Home -->
+        <a href="/" class="btn btn-sm btn-outline-secondary mb-4">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+
+        <!-- Module Header -->
+        <div class="mb-4">
+            <h1 class="page-title text-primary">Face Emotion Detection</h1>
+            <p class="page-subtitle">Identify a target person and analyze their facial expressions and emotional transitions in video streams.</p>
+        </div>
+
+        <!-- Card Form -->
+        <div class="card card-custom p-4 mb-5">
+            <form action="/upload/emotion" method="post" enctype="multipart/form-data" id="uploadForm">
+                
+                <!-- Target Images Upload (Up to 5) -->
+                <div class="mb-4">
+                    <label class="form-label fw-600 fs-5 mb-1">
+                        <i class="fa-solid fa-face-smile text-primary me-2"></i> Target Person Images
+                        <span class="text-muted fs-6 font-normal">(Upload up to 5 images of the target person)</span>
+                    </label>
+                    <div class="upload-zone" id="imgUploadZone">
+                        <i class="fa-solid fa-user-circle text-primary"></i>
+                        <h5>Click to upload or drag & drop target person images</h5>
+                        <p class="text-muted small">Supports JPG, JPEG, PNG | Maximum 5 files</p>
+                        <input type="file" name="target_images" id="targetImagesInput" class="d-none" multiple accept=".jpg,.jpeg,.png" required>
+                    </div>
+                    <div class="file-list" id="imgFileList"></div>
+                </div>
+
+                <!-- Videos Upload (Up to 5) -->
+                <div class="mb-4">
+                    <label class="form-label fw-600 fs-5 mb-1">
+                        <i class="fa-solid fa-video text-primary me-2"></i> Surveillance Videos
+                        <span class="text-muted fs-6 font-normal">(Upload up to 5 videos containing the target)</span>
+                    </label>
+                    <div class="upload-zone" id="videoUploadZone">
+                        <i class="fa-solid fa-file-video text-primary"></i>
+                        <h5>Click to upload or drag & drop surveillance videos</h5>
+                        <p class="text-muted small">Supports MP4, AVI, MOV | Maximum 5 files</p>
+                        <input type="file" name="videos" id="videosInput" class="d-none" multiple accept=".mp4,.avi,.mov" required>
+                    </div>
+                    <div class="file-list" id="videoFileList"></div>
+                </div>
+
+                <!-- Error Message -->
+                <div class="alert alert-danger d-none" id="errorAlert" role="alert"></div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-custom btn-primary-custom w-100 mt-3 py-3" id="submitBtn">
+                    <i class="fa-solid fa-face-laugh-beam me-1"></i> Start Emotion Analysis
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const imgZone = document.getElementById('imgUploadZone');
+        const imgInput = document.getElementById('targetImagesInput');
+        const imgList = document.getElementById('imgFileList');
+        
+        const videoZone = document.getElementById('videoUploadZone');
+        const videoInput = document.getElementById('videosInput');
+        const videoList = document.getElementById('videoFileList');
+        
+        const form = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorAlert = document.getElementById('errorAlert');
+
+        // Click actions
+        imgZone.addEventListener('click', () => imgInput.click());
+        videoZone.addEventListener('click', () => videoInput.click());
+
+        // File changes
+        imgInput.addEventListener('change', function() {
+            imgList.innerHTML = '';
+            errorAlert.classList.add('d-none');
+            
+            if (this.files.length > 5) {
+                showError("You can upload a maximum of 5 target images.");
+                this.value = '';
+                return;
+            }
+            
+            Array.from(this.files).forEach(file => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <span><i class="fa-solid fa-image text-primary"></i> ${file.name}</span>
+                    <span class="badge bg-secondary font-normal">${(file.size / (1024 * 1024)).toFixed(2)} MB</span>
+                `;
+                imgList.appendChild(item);
+            });
+        });
+
+        videoInput.addEventListener('change', function() {
+            videoList.innerHTML = '';
+            errorAlert.classList.add('d-none');
+            
+            if (this.files.length > 5) {
+                showError("You can upload a maximum of 5 videos.");
+                this.value = '';
+                return;
+            }
+            
+            Array.from(this.files).forEach(file => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.innerHTML = `
+                    <span><i class="fa-solid fa-file-video text-primary"></i> ${file.name}</span>
+                    <span class="badge bg-secondary font-normal">${(file.size / (1024 * 1024)).toFixed(2)} MB</span>
+                `;
+                videoList.appendChild(item);
+            });
+        });
+
+        // Error display
+        function showError(message) {
+            errorAlert.textContent = message;
+            errorAlert.classList.remove('d-none');
+            window.scrollTo({ top: errorAlert.offsetTop - 100, behavior: 'smooth' });
+        }
+
+        // Form submission
+        form.addEventListener('submit', function(e) {
+            if (imgInput.files.length === 0) {
+                e.preventDefault();
+                showError("Please upload at least one target image.");
+                return;
+            }
+            if (videoInput.files.length === 0) {
+                e.preventDefault();
+                showError("Please upload at least one surveillance video.");
+                return;
+            }
+            
+            // Disable button and change text to loading
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Initializing FER models and compiling face descriptors...';
+        });
+
+        // Drag and drop handlers
+        ['dragenter', 'dragover'].forEach(eventName => {
+            imgZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                imgZone.style.borderColor = 'var(--primary-color)';
+                imgZone.style.backgroundColor = '#eff6ff';
+            }, false);
+            
+            videoZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                videoZone.style.borderColor = 'var(--primary-color)';
+                videoZone.style.backgroundColor = '#eff6ff';
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            imgZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                imgZone.style.borderColor = '#cbd5e1';
+                imgZone.style.backgroundColor = '#f8fafc';
+            }, false);
+            
+            videoZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                videoZone.style.borderColor = '#cbd5e1';
+                videoZone.style.backgroundColor = '#f8fafc';
+            }, false);
+        });
+
+        imgZone.addEventListener('drop', e => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            imgInput.files = files;
+            // Trigger change event
+            const event = new Event('change');
+            imgInput.dispatchEvent(event);
+        });
+
+        videoZone.addEventListener('drop', e => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            videoInput.files = files;
+            // Trigger change event
+            const event = new Event('change');
+            videoInput.dispatchEvent(event);
+        });
+    });
+</script>
+{% endblock %}

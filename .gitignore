@@ -1,0 +1,30 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.venv/
+venv/
+ENV/
+env/
+
+# Project specific folders/files
+uploads/*
+!uploads/.gitkeep
+outputs/*
+!outputs/.gitkeep
+results/*
+!results/.gitkeep
+models/*
+!models/.gitkeep
+*.pt
+*.mp4
+*.avi
+*.mov
+*.jpg
+*.jpeg
+*.png
+
+# VS Code config
+.vscode/
